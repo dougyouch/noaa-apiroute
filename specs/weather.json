@@ -3,7 +3,7 @@
   "info": {
     "title": "weather.gov API",
     "description": "weather.gov API",
-    "version": "3.12.2"
+    "version": "3.15.0"
   },
   "servers": [
     {
@@ -793,8 +793,37 @@
     },
     "/gridpoints/{wfo}/{x},{y}/stations": {
       "get": {
-        "description": "Returns a list of observation stations usable for a given 2.5km grid area",
+        "description": "Returns a list of approved observation stations",
         "operationId": "gridpoint_stations",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObservationStationCollection"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": []
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/GridpointWFO"
+        },
+        {
+          "$ref": "#/components/parameters/GridpointX"
+        },
+        {
+          "$ref": "#/components/parameters/GridpointY"
+        },
+        {
+          "$ref": "#/components/parameters/Limit"
+        }
+      ]
+    },
+    "/gridpoints/{wfo}/{x},{y}/stations/marine": {
+      "get": {
+        "description": "Returns a list of marine observation stations within 1,000 nautical miles",
+        "operationId": "gridpoint_stations_marine",
         "responses": {
           "200": {
             "$ref": "#/components/responses/ObservationStationCollection"
@@ -1708,6 +1737,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -1757,6 +1789,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -1794,7 +1829,12 @@
         "operationId": "point_stations",
         "responses": {
           "301": {
-            "description": "redirect to gridpoint stations"
+            "description": "redirect to gridpoint stations",
+            "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              }
+            }
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -2966,6 +3006,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3091,6 +3134,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3150,6 +3196,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3201,6 +3250,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3253,6 +3305,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3331,6 +3386,9 @@
           "200": {
             "description": "success",
             "headers": {
+              "Edge-Cache-Tag": {
+                "$ref": "#/components/headers/EdgeCacheTag"
+              },
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/CorrelationId"
               },
@@ -3367,8 +3425,34 @@
     },
     "/zones/forecast/{zoneId}/stations": {
       "get": {
-        "description": "Returns a list of observation stations for a given zone",
+        "description": "Returns a list of observation stations for a given zone. Origin responses include Edge-Cache-Tag with nwsapi-zones; Akamai may hide it from clients.",
         "operationId": "zone_stations",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ObservationStationCollection"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": []
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/NWSZoneId"
+        },
+        {
+          "$ref": "#/components/parameters/Limit"
+        },
+        {
+          "$ref": "#/components/parameters/PaginationCursor"
+        }
+      ]
+    },
+    "/zones/forecast/{zoneId}/stations/marine": {
+      "get": {
+        "description": "Returns a list of marine observation stations for a given zone. Origin responses include Edge-Cache-Tag with nwsapi-zones; Akamai may hide it from clients.",
+        "operationId": "zone_stations_marine",
         "responses": {
           "200": {
             "$ref": "#/components/responses/ObservationStationCollection"
@@ -5810,13 +5894,22 @@
             "type": "string",
             "format": "iana-time-zone-identifier"
           },
+          "dataProviders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "A list of data providers from the MADIS system https://madis.ncep.noaa.gov/ for this station.\nSome data providers have sub-providers. In these cases, there will be two entries in this array: one with only the main provider, and one of the form \"mainProvider:subProvider\".\n"
+          },
           "provider": {
             "type": "string",
-            "description": "The data provider for this station. E.g., \"ASOS,\" \"MesoWest,\" etc."
+            "description": "Deprecated; see the \"dataProviders\" property.",
+            "deprecated": true
           },
           "subProvider": {
             "type": "string",
-            "description": "The sub-provider of for this station. E.g., \"FAA,\" \"DOT,\" etc."
+            "description": "Deprecated; see the \"dataProviders\" property.",
+            "deprecated": true
           },
           "forecast": {
             "type": "string",
@@ -7570,6 +7663,12 @@
       }
     },
     "headers": {
+      "EdgeCacheTag": {
+        "description": "Comma-separated origin cache tags for Akamai purges. Point paths use nwsapi-points; /zones and its subroutes use nwsapi-zones. Akamai normally removes this header from downstream responses.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "CorrelationId": {
         "description": "A unique identifier for the request, used for NWS debugging purposes. Please include this identifier with any correspondence to help us investigate your issue.\n",
         "schema": {
